@@ -1,0 +1,14 @@
+torch==2.6.0
+torchvision
+torchaudio
+transformers==4.52.3
+accelerate>=1.0
+peft>=0.14
+qwen-omni-utils>=0.0.8
+soundfile
+numpy
+librosa
+av
+pyyaml
+tqdm
+nltk

@@ -1,0 +1,6 @@
+train:
+  use_trace: false
+  use_grounded: false
+  use_benchmark: true
+  use_pref: false
+  benchmark_fraction: 1.0

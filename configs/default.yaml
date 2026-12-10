@@ -1,0 +1,69 @@
+paths:
+  workspace: ./data
+  model_path: ./models/Qwen2.5-Omni-7B
+  avh_annotations: ../open_source_annotations/avhbench/avhbench_annotations.jsonl
+  cmm_annotations: ../open_source_annotations/cmm/cmm_annotations.jsonl
+  avh_raw_qa: ./data/AVHBench_datasets/AVHBench_QA.json
+  avh_video_dir: ./data/AVHBench_datasets/videos
+  avh_audio_root: ./data/AVHBench_datasets
+  cmm_raw_json: ./data/CMM_datasets/all_data_final_reorg.json
+  cmm_media_root: ./data/CMM_datasets
+  cmm_path_remap: {}
+  output_root: ./outputs
+  audio_cache: ./outputs/_audio_cache
+
+run:
+  seed: 17
+  experiment_name: default
+  device: cuda
+  cuda_visible_devices: "0,1"
+
+media:
+  video_fps: 2.0
+  video_max_frames: 768
+  video_min_frames: 4
+  video_max_pixels: 602112
+  audio_sr: 16000
+  audio_max_seconds: 30
+  use_audio_in_video: true
+  cmm_av_audio_source: separate
+
+train:
+  video_fps: 1.0
+  video_max_frames: 48
+  video_min_frames: 1
+  video_max_pixels: 100352
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lr: 1.0e-4
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  epochs: 1
+  grad_accum: 16
+  max_grad_norm: 1.0
+  bf16: true
+  gradient_checkpointing: true
+  log_every: 10
+  save_every: 200
+  max_seq_len: 6144
+  use_trace: true
+  use_grounded: true
+  use_benchmark: true
+  use_pref: true
+  w_trace: 1.0
+  w_grounded: 1.0
+  w_benchmark: 0.5
+  w_pref: 1.0
+  dpo_beta: 0.1
+  max_pref_pairs_per_sample: 2
+  benchmark_fraction: 0.5
+
+infer:
+  max_new_tokens: 16
+  explanatory_max_new_tokens: 256
+  do_sample: false
+  temperature: 0.0
+  batch_size: 1
+  prompt_style: protocol
+  decoding: greedy

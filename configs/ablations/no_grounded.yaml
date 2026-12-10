@@ -1,0 +1,5 @@
+train:
+  use_trace: true
+  use_grounded: false
+  use_benchmark: true
+  use_pref: true
