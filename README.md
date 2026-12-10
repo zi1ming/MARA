@@ -1,6 +1,6 @@
 # MARA: Modality-Aware Assembly Alignment
 
-We release per-modality annotations for all 8,808 items of AVHBench and CMM, with 24,438 supported statements, grounded answers, and 16,886 single-fault pairs. Annotations are read from `./annotations`.
+We release per-modality annotations for all 8,808 items of AVHBench and CMM, with 24,438 supported statements, grounded answers, and 16,886 single-fault pairs. Annotations are read from `../open_source_annotations`.
 
 ## Annotations
 
@@ -18,11 +18,11 @@ A grounded answer keeps each piece of content in its modality, relates content o
 
 ## Objective
 
-MARA constructs three supervised targets and a set of single-fault pairs from the annotations and trains on them jointly.
+MARA builds one entry for the content trace, one for the grounded answer, one for the benchmark-format answer when that answer is kept, and one entry for each sampled pair. Training walks this list. Each entry applies either the token loss of one target or the DPO loss of one pair, and the gradients accumulate across entries.
 
 The content trace lists the elements of each modality separately, each with its state, followed by the relations that the clip determines or leaves undetermined, the joint description, the supported statements, and the final answer. The grounded answer is the answer to the original question. The benchmark-format answer is the reviewed short answer for judgment questions and the reference description for captioning items. Each single-fault pair contrasts the grounded answer with a negative that fails only the check of one type. The preference term uses DPO with the base model as the reference policy.
 
-All four losses update the same LoRA parameters in the attention and MLP projections of the language model,
+These terms update the same LoRA parameters in the attention and MLP projections of the language model,
 
 ```
 L = w_tr L_tr + w_ga L_ga + w_bf L_bf + w_pref L_pref
@@ -32,7 +32,7 @@ with `(w_tr, w_ga, w_bf, w_pref) = (1, 1, 0.5, 1)` and `β = 0.1`, while the vis
 
 ## Training
 
-We train on one benchmark and evaluate on the other. In AVHBench→CMM, training uses all 6,408 annotated AVHBench items and evaluation uses the 2,400 CMM questions. In CMM→AVHBench, training uses the 2,400 annotated CMM items and evaluation uses the 5,302 AVHBench judgment questions. The two benchmarks share no media. LoRA has rank 16 and `α = 32` on the attention and MLP projections of the language model. Training runs for one epoch with AdamW at a learning rate of `1e-4`, an effective batch size of 32, and at most two pairs per item. Evaluation decodes greedily, with 2 frames per second for Qwen2.5-Omni-7B.
+We train on one benchmark and evaluate on the other. In AVHBench→CMM, training uses all 6,408 annotated AVHBench items and evaluation uses the 2,400 CMM questions. In CMM→AVHBench, training uses the 2,400 annotated CMM items and evaluation uses the 5,302 AVHBench judgment questions. The two benchmarks share no media. LoRA has rank 16 and `α = 32` on the attention and MLP projections of the language model. Training runs for one epoch with AdamW at a learning rate of `1e-4`, an effective batch size of 32 on the default two processes, and at most two pairs per item. Evaluation decodes greedily, with 16 frames for MiniCPM-o-4.5 and VideoLLaMA2.1-7B-AV and 2 frames per second for Qwen2.5-Omni-7B.
 
 ```bash
 cd open_source_code
@@ -70,7 +70,7 @@ python -m mara.inference.run_inference \
 
 ## Comparisons
 
-Under identical data and training schedules, we re-implement OmniDPO and MoD-DPO following their published formulations. OmniDPO uses the single-fault pairs as its text-preference pairs and adds multimodal-preference pairs that prefer the grounded answer under the full input over the same answer under a black video or silent audio. MoD-DPO adds its invariance, sensitivity, and language-prior terms to DPO on the single-fault pairs.
+The comparison runs use the same seed, LoRA, AdamW learning rate, epoch count, and gradient accumulation as MARA, and they train on the sampled pairs from the same annotations. They do not train the content trace, the grounded answer, or the benchmark-format answer, so they do not take the same number of updates. OmniDPO applies DPO to each single-fault pair. When the clip has video, it also prefers the grounded answer on the original input over that answer on a black frame; when the clip has audio, it prefers the original input over silence. MoD-DPO keeps one DPO term on each pair and adds its invariance, sensitivity, and language-prior terms.
 
 ```bash
 bash scripts/train_comparison.sh omnidpo avhbench

@@ -162,8 +162,10 @@ def build_trace_target(sample: dict) -> str:
 
 
 def question_for_style(question: str, style: str) -> str:
-    if style == "benchmark":
-        text = question.rstrip()
+    if style in ("benchmark", "protocol"):
+        text = (question or "").rstrip()
+        if text.lower().startswith("describe"):
+            return text
         if not text.lower().rstrip(".?! ").endswith("yes or no"):
             text = text + PROTOCOL_SUFFIX
         return text

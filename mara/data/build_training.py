@@ -53,12 +53,13 @@ def benchmark_keep(sample: dict, rng: random.Random, flags: dict, yes_no_fractio
     short_answer = benchmark_format_answer(sample)
     if not (flags["use_benchmark"] and short_answer):
         return None
-    keep = True
-    if is_yes_no(short_answer):
-        keep = benchmark_only(flags) or rng.random() < yes_no_fraction
-    if not keep:
-        return None
-    return short_answer
+    if not is_yes_no(short_answer):
+        if benchmark_only(flags):
+            return None
+        return short_answer
+    if benchmark_only(flags) or rng.random() < yes_no_fraction:
+        return short_answer
+    return None
 
 
 def sampled_negatives(sample: dict, rng: random.Random, max_pairs: int) -> tuple[str, list[dict]]:
@@ -84,11 +85,24 @@ def iter_preference_pairs(cfg: dict, samples: list[dict]):
     rng = random.Random(int(cfg["run"]["seed"]))
     for sample in samples:
         benchmark_keep(sample, rng, flags, yes_no_fraction)
+        grounded, selected = sampled_negatives(sample, rng, max_pairs)
         if not flags["use_pref"]:
             continue
-        grounded, selected = sampled_negatives(sample, rng, max_pairs)
         for item in selected:
             yield sample, grounded, item
+
+
+def preference_uid(sample: dict, item: dict) -> str:
+    negatives = sample.get("negative_answers") or []
+    index = next((i for i, neg in enumerate(negatives) if neg is item), None)
+    if index is None:
+        text = (item.get("text") or "").strip()
+        kind = item.get("error_type", "")
+        index = next((
+            i for i, neg in enumerate(negatives)
+            if neg.get("error_type") == kind and (neg.get("text") or "").strip() == text
+        ), 0)
+    return f"{sample['id']}::pref::{item.get('error_type', 'UNK')}::{index}"
 
 
 def build_entries(cfg: dict, samples: list[dict], seed: int) -> list[dict]:
@@ -110,6 +124,7 @@ def build_entries(cfg: dict, samples: list[dict], seed: int) -> list[dict]:
         question = sample.get("original_question") or sample.get("question") or ""
         grounded = grounded_answer(sample)
         short_answer = benchmark_keep(sample, rng, flags, yes_no_fraction)
+        _, pref_selected = sampled_negatives(sample, rng, max_pairs)
         if flags["use_trace"]:
             entries.append({
                 **base,
@@ -142,11 +157,10 @@ def build_entries(cfg: dict, samples: list[dict], seed: int) -> list[dict]:
                 "weight_key": "w_benchmark",
             })
         if flags["use_pref"]:
-            grounded, selected = sampled_negatives(sample, rng, max_pairs)
-            for item in selected:
+            for item in pref_selected:
                 entries.append({
                     **base,
-                    "uid": f"{sample['id']}::pref::{item.get('error_type', 'UNK')}",
+                    "uid": preference_uid(sample, item),
                     "kind": "pref",
                     "media": media,
                     "question": question_for_style(question, "grounded"),

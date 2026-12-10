@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
 from ..config import add_config_args, config_from_args
-from ..data.build_training import iter_preference_pairs
+from ..data.build_training import iter_preference_pairs, preference_uid
 from ..data.loaders import load_annotations
 from ..data.prompts import question_for_style
 from ..inference.model_io import load_thinker
@@ -87,7 +87,7 @@ class PairDataset(Dataset):
         self._put(packed, "text_pos", text_only, question, chosen)
         self._put(packed, "text_neg", text_only, question, rejected)
         return {
-            "uid": f"{sample['id']}::pref::{negative.get('error_type', 'UNK')}",
+            "uid": preference_uid(sample, negative),
             "rel": relevant_stream(sample),
             "packed": packed,
         }
@@ -139,13 +139,13 @@ def moddpo_loss(model, batch, device) -> torch.Tensor:
             _pair_logprob(model, packed[f"{irrelevant}_pos"], device)
             - _pair_logprob(model, packed[f"{irrelevant}_neg"], device)
         )
-        logit = logit - INVARIANCE * irrelevant_margin
+        logit = logit + INVARIANCE * irrelevant_margin
     if relevant is not None and f"{relevant}_pos" in packed and f"{relevant}_neg" in packed:
         relevant_margin = (
             _pair_logprob(model, packed[f"{relevant}_pos"], device)
             - _pair_logprob(model, packed[f"{relevant}_neg"], device)
         )
-        logit = logit + SENSITIVITY * relevant_margin
+        logit = logit - SENSITIVITY * relevant_margin
     if "text_pos" in packed and "text_neg" in packed:
         text_gap = _reference_pair(model, packed["text_pos"], device) - _reference_pair(
             model, packed["text_neg"], device)

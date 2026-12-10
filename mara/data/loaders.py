@@ -76,7 +76,7 @@ def load_annotations(cfg: dict, dataset: str) -> list[dict]:
                                                
         root = Path(__file__).resolve().parents[2]
         path = (root / path).resolve()
-    return read_jsonl(path)
+    return list(read_jsonl(path))
 
 
 def load_avh_raw(cfg: dict) -> list[dict]:

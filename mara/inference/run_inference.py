@@ -8,6 +8,7 @@ import time
 import torch
 
 from ..config import add_config_args, config_from_args
+from ..data.build_training import media_entry
 from ..data.loaders import load_annotations, load_avh_raw, load_cmm_raw, resolve_media
 from ..data.prompts import question_for_style
 from ..utils.io import append_jsonl, read_jsonl
@@ -85,11 +86,10 @@ def build_eval_items(cfg: dict, eval_set: str) -> list[dict]:
     elif name in ("avhbench_annotations", "cmm_annotations"):
         dataset = "avhbench" if name.startswith("avh") else "cmm"
         for sample in load_annotations(cfg, dataset):
-            resolved = resolve_media(sample, cfg)
             if dataset == "cmm":
-                media = official_cmm_media(
-                    {"video": resolved["video"], "audio": resolved["audio"], "modality": ""})
+                media = media_entry(sample, cfg)
             else:
+                resolved = resolve_media(sample, cfg)
                 media = {
                     "video": resolved["video"],
                     "audio": resolved["audio"],

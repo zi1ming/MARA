@@ -20,16 +20,25 @@ def binary_metrics(rows: list[dict]) -> dict:
     yes_rows = [row for row in rows if row["gt"] == "yes"]
     no_rows = [row for row in rows if row["gt"] == "no"]
     correct = sum(row["gt"] == row["pred"] for row in rows)
+    true_positive = sum(row["pred"] == "yes" for row in yes_rows)
+    false_positive = sum(row["pred"] == "yes" for row in no_rows)
+    false_negative = sum(row["pred"] != "yes" for row in yes_rows)
     precision = (
-        sum(row["pred"] == "yes" for row in yes_rows) / len(yes_rows) if yes_rows else 0.0)
-    recall = (
+        true_positive / (true_positive + false_positive)
+        if true_positive + false_positive else 0.0)
+    recall_yes = (
+        true_positive / (true_positive + false_negative)
+        if true_positive + false_negative else 0.0)
+    recall_no = (
         sum(row["pred"] == "no" for row in no_rows) / len(no_rows) if no_rows else 0.0)
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    f1 = (
+        2 * precision * recall_yes / (precision + recall_yes)
+        if precision + recall_yes else 0.0)
     return {
         "n": count,
         "accuracy": correct / count if count else 0.0,
         "precision_yes": precision,
-        "recall_no": recall,
+        "recall_no": recall_no,
         "f1": f1,
         "yes_ratio": sum(row["pred"] == "yes" for row in rows) / count if count else 0.0,
         "unparseable_ratio": (

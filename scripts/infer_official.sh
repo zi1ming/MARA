@@ -22,7 +22,7 @@ if [ -z "$PROTOCOL" ]; then
 fi
 "$PY" -m mara.inference.run_inference \
   --eval-set "$EVAL_SET" --run-name "$RUN_NAME" --adapter "$ADAPTER" \
-  --set infer.prompt_style=protocol run.seed="$SEED"
+  --set infer.prompt_style=protocol --set "run.seed=$SEED"
 PRED="$MARA_ROOT/outputs/inference/$RUN_NAME/predictions.jsonl"
 OUT="$MARA_ROOT/outputs/scores/$RUN_NAME"
 "$PY" -m mara.eval.official --predictions "$PRED" --protocol "$PROTOCOL" --out "$OUT"
